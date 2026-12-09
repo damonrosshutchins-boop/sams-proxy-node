@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sams Proxy — Music</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0002;--surface:#150003;--surface2:#1e0005;--surface3:#260008;
+  --border:#2a0008;--accent:#e8002a;--accent-dim:rgba(232,0,42,0.1);--accent-glow:rgba(232,0,42,0.25);
+  --text:#f0e8e8;--text-dim:#7a4050;--text-muted:#3a0010;
+  --mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);display:flex;flex-direction:column}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* TOPBAR */
+.topbar{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;height:52px;border-bottom:1px solid var(--border);background:#0f0003;z-index:100;position:relative}
+.topbar-left{display:flex;align-items:center;gap:16px}
+.logo{font-size:14px;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent);font-family:var(--mono);font-weight:700}
+.topbar-nav{display:flex;align-items:center;gap:2px}
+.nav-icon{position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;color:var(--text-dim);transition:background 0.15s,color 0.15s;border:none;background:none}
+.nav-icon:hover,.nav-icon.active{background:var(--border);color:var(--text)}
+.nav-icon.active{color:var(--accent)}
+.nav-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tooltip{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1e0006;border:1px solid var(--border);color:var(--text);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 0.1s;font-family:var(--mono)}
+.nav-icon:hover .tooltip{opacity:1}
+.topbar-right{display:flex;align-items:center;gap:8px}
+#nrg-topbar-login,#nrg-topbar-user{display:none!important}
+
+/* BODY */
+.body-wrap{flex:1;display:grid;grid-template-columns:280px 1fr 250px;overflow:hidden}
+
+/* SIDEBAR (track list) */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sidebar-top{padding:16px 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sidebar-label{font-family:var(--mono);font-size:9px;letter-spacing:0.2em;color:var(--accent);margin-bottom:10px;text-transform:uppercase}
+.search-box{position:relative}
+.search-box svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--text-dim);pointer-events:none;stroke:currentColor;fill:none;stroke-width:2}
+.search-box input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--sans);font-size:12px;padding:7px 10px 7px 28px;border-radius:4px;outline:none;transition:border-color 0.2s}
+.search-box input::placeholder{color:var(--text-muted)}
+.search-box input:focus{border-color:var(--accent)}
+.section-label{font-family:var(--mono);font-size:9px;letter-spacing:0.2em;color:var(--text-muted);text-transform:uppercase;padding:10px 16px 4px;flex-shrink:0}
+.playlist-scroll{flex:1;overflow-y:auto;padding-bottom:8px}
+.track-row{display:flex;align-items:center;gap:10px;padding:7px 16px;cursor:pointer;transition:background 0.12s;position:relative;user-select:none}
+.track-row:hover{background:var(--surface2)}
+.track-row.active{background:var(--accent-dim)}
+.track-row.active .t-name{color:var(--accent)}
+.track-row.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);border-radius:0 2px 2px 0}
+.t-cover{width:36px;height:36px;border-radius:4px;flex-shrink:0;overflow:hidden;background:var(--surface3);display:flex;align-items:center;justify-content:center;position:relative}
+.t-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover-fallback{font-size:14px;color:var(--text-muted)}
+.play-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.15s}
+.track-row:hover .play-overlay{opacity:1}
+.play-overlay svg{color:#fff;width:12px;height:12px;fill:currentColor}
+.t-meta{flex:1;min-width:0}
+.t-name{font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+.t-artist{font-size:11px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.t-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.t-dur{font-family:var(--mono);font-size:10px;color:var(--text-muted)}
+.q-add-btn{background:none;border:1px solid var(--border);color:var(--text-dim);font-family:var(--mono);font-size:8px;letter-spacing:0.08em;padding:3px 6px;border-radius:3px;cursor:pointer;opacity:0;transition:opacity 0.12s,border-color 0.12s,color 0.12s;white-space:nowrap}
+.track-row:hover .q-add-btn{opacity:1}
+.q-add-btn:hover{border-color:var(--accent);color:var(--accent)}
+.no-results{padding:28px 16px;font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:0.1em;text-align:center}
+
+/* PLAYER */
+.player-main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 32px;position:relative;overflow:hidden}
+.player-main::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 55% 45% at 50% 58%,rgba(232,0,42,0.04) 0%,transparent 70%);pointer-events:none}
+.art-wrap{position:relative;margin-bottom:32px}
+.art-frame{width:210px;height:210px;border-radius:8px;background:var(--surface2);overflow:hidden;position:relative;box-shadow:0 0 0 1px var(--border),0 40px 80px rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center}
+.art-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.art-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;height:100%;position:absolute;inset:0}
+.art-empty svg{color:var(--text-muted);width:36px;height:36px}
+.art-empty span{font-family:var(--mono);font-size:9px;letter-spacing:0.2em;color:var(--text-muted)}
+.disc{position:absolute;bottom:-12px;right:-12px;width:52px;height:52px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.disc::before{content:'';position:absolute;width:24px;height:24px;border-radius:50%;border:1px solid var(--border)}
+.disc::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.disc.spin{animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.player-info{text-align:center;margin-bottom:28px;min-height:40px}
+.player-title{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:-0.02em;color:var(--text);margin-bottom:5px;line-height:1.2}
+.player-artist{font-size:12px;color:var(--text-dim);letter-spacing:0.04em}
+.player-idle{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:0.2em}
+.progress-section{width:100%;max-width:320px;margin-bottom:24px}
+.times{display:flex;justify-content:space-between;margin-bottom:6px}
+.times span{font-family:var(--mono);font-size:10px;color:var(--text-dim)}
+.prog-track{width:100%;height:3px;background:var(--surface3);border-radius:2px;cursor:pointer;position:relative}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;position:relative;transition:width 0.25s linear}
+.prog-fill::after{content:'';position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);opacity:0;transition:opacity 0.2s}
+.prog-track:hover .prog-fill::after{opacity:1}
+.controls{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+.ctrl{background:none;border:none;cursor:pointer;color:var(--text-dim);display:flex;align-items:center;justify-content:center;padding:6px;border-radius:50%;transition:color 0.15s,transform 0.1s}
+.ctrl:hover{color:var(--text)}
+.ctrl:active{transform:scale(0.9)}
+.ctrl.lit{color:var(--accent)}
+.play-pause{width:50px;height:50px;background:var(--accent);border:none;border-radius:50%;cursor:pointer;color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px var(--accent-glow);transition:transform 0.15s,box-shadow 0.15s}
+.play-pause:hover{transform:scale(1.07);box-shadow:0 0 32px var(--accent-glow)}
+.play-pause:active{transform:scale(0.94)}
+.vol-row{display:flex;align-items:center;gap:8px;width:100%;max-width:170px}
+.vol-row svg{color:var(--text-muted);width:13px;height:13px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2}
+input[type=range]{-webkit-appearance:none;flex:1;height:3px;background:var(--surface3);border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--text-dim);transition:background 0.15s}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--accent)}
+
+/* QUEUE/LYRICS PANEL */
+.queue-panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.panel-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.panel-tab{flex:1;padding:13px 0;text-align:center;font-family:var(--mono);font-size:9px;letter-spacing:0.2em;color:var(--text-muted);cursor:pointer;text-transform:uppercase;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color 0.15s,border-color 0.15s}
+.panel-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.panel-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.panel-pane{display:none;flex:1;overflow:hidden;flex-direction:column}
+.panel-pane.active{display:flex}
+.queue-scroll{flex:1;overflow-y:auto}
+.queue-next-label{font-family:var(--mono);font-size:8px;letter-spacing:0.18em;color:var(--text-muted);padding:10px 16px 4px}
+.lyrics-pane{flex:1;overflow-y:auto;scroll-behavior:smooth}
+.lyrics-state{padding:60px 16px;text-align:center;font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:0.15em;line-height:2.4}
+.lyric-line{display:block;padding:6px 16px;font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--text-muted);cursor:pointer;transition:color 0.3s,font-size 0.25s,padding-left 0.25s}
+.lyric-line:hover{color:var(--text-dim)}
+.lyric-line.active{color:var(--text);font-size:15px;font-weight:500;padding-left:20px}
+.lyric-line.passed{color:var(--text-dim)}
+.offset-bar{flex-shrink:0;padding:8px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.offset-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:0.1em;flex-shrink:0}
+.offset-val{font-family:var(--mono);font-size:9px;color:var(--accent);width:40px;text-align:center;flex-shrink:0}
+.offset-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text-dim);font-family:var(--mono);font-size:13px;width:24px;height:24px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color 0.15s,border-color 0.15s;flex-shrink:0;line-height:1}
+.offset-btn:hover{color:var(--accent);border-color:var(--accent)}
+.offset-reset{background:none;border:none;font-family:var(--mono);font-size:8px;letter-spacing:0.1em;color:var(--text-muted);cursor:pointer;padding:2px 4px;transition:color 0.15s;flex-shrink:0}
+.offset-reset:hover{color:var(--accent)}
+.queue-row{display:flex;align-items:center;gap:8px;padding:7px 14px;cursor:pointer;transition:background 0.12s;position:relative}
+.queue-row:hover{background:var(--surface2)}
+.q-num{font-family:var(--mono);font-size:9px;color:var(--text-muted);width:12px;text-align:right;flex-shrink:0}
+.q-thumb{width:30px;height:30px;border-radius:3px;background:var(--surface3);flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-muted)}
+.q-thumb img{width:100%;height:100%;object-fit:cover}
+.q-info{flex:1;min-width:0}
+.q-name{font-size:11px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-artist{font-size:10px;color:var(--text-dim)}
+.q-remove{background:none;border:none;cursor:pointer;color:var(--text-muted);display:flex;opacity:0;transition:opacity 0.12s,color 0.12s;padding:2px}
+.queue-row:hover .q-remove{opacity:1}
+.q-remove:hover{color:#ff4a4a}
+.queue-empty-msg{padding:40px 16px;text-align:center;font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:0.1em;line-height:2}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:10px;letter-spacing:0.1em;padding:8px 16px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity 0.25s,transform 0.25s;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+audio{display:none}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="logo">NRG</span>
+    <nav class="topbar-nav">
+      <button class="nav-icon" onclick="location.href='index.html'"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span class="tooltip">Home</span></button>
+      <button class="nav-icon" onclick="location.href='movies.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M17 9h5M2 15h5M17 15h5"/></svg><span class="tooltip">Movies</span></button>
+      <button class="nav-icon active"><svg viewBox="0 0 24 24"><circle cx="8" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M11 18V7l10-2v11"/></svg><span class="tooltip">Music</span></button>
+      <button class="nav-icon" onclick="location.href='games.html'"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M17 13h.01"/></svg><span class="tooltip">Games</span></button>
+          </nav>
+  </div>
+  <div class="topbar-right">
+      </div>
+</div>
+
+<div class="body-wrap">
+  <!-- TRACK LIST -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-label">NRG Music</div>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search" placeholder="Search tracks…">
+      </div>
+    </div>
+    <div class="section-label">All Tracks</div>
+    <div class="playlist-scroll" id="playlist-scroll">
+<div class="track-row"
+         data-src="music/Washing Machine Heart.mp3"
+         data-cover="images/wmh.jpg"
+         data-title="Washing Machine Heart"
+         data-artist="Mitski"
+         data-duration="2:07">
+      <div class="t-cover">
+        <img src="images/wmh.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Washing Machine Heart</div>
+        <div class="t-artist">Mitski</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:07</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+  
+    <div class="track-row"
+         data-src="music/Espresso.mp3"
+         data-cover="images/espresso.webp"
+         data-title="Expresso"
+         data-artist="Sabrina Carpenter"
+         data-duration="2:55">
+      <div class="t-cover">
+        <img src="images/espresso.webp" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Expresso</div>
+        <div class="t-artist">Sabrina Carpenter</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:55</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+   
+    <div class="track-row"
+         data-src="music/Baile Inovidalbe.mp3"
+         data-cover="images/dtmf.jpg"
+         data-title="Baile Inovidalbe"
+         data-artist="Bad Bunny"
+         data-duration="6:07">
+      <div class="t-cover">
+        <img src="images/dtmf.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Baile Inovidalbe</div>
+        <div class="t-artist">Bad Bunny</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">6:07</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+    <div class="track-row"
+         data-src="music/LO QUE LE PASÓ A HAWAii.mp3"
+         data-cover="images/LO QUE LE PASÓ A HAWAii.jpg"
+         data-title="LO QUE LE PASÓ A HAWAii"
+         data-artist="Bad Bunny"
+         data-duration="3:49">
+      <div class="t-cover">
+        <img src="images/LO QUE LE PASÓ A HAWAii.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">LO QUE LE PASÓ A HAWAii</div>
+        <div class="t-artist">Bad Bunny</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:49</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+
+    <div class="track-row"
+         data-src="music/this is how falling in love feels like.mp3"
+         data-cover="images/this is what falling in love feels like.jpg"
+         data-title="this is what falling in love feels like"
+         data-artist="J4KE"
+         data-duration="2:01">
+      <div class="t-cover">
+        <img src="images/this is what falling in love feels like.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">this is what falling in love feels like</div>
+        <div class="t-artist">J4KE</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:01</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+    <div class="track-row"
+         data-src="music/golden hour.mp3"
+         data-cover="images/JVKE_-_Golden_Hour.png"
+         data-title="golden hour"
+         data-artist="J4KE"
+         data-duration="3:29">
+      <div class="t-cover">
+        <img src="images/JVKE_-_Golden_Hour.png" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">golden hour</div>
+        <div class="t-artist">J4KE</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:29</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+
+    <div class="track-row"
+         data-src="music/Die With A Smile.mp3"
+         data-cover="images/Die With A Smile.jpg"
+         data-title="Die With A Smile"
+         data-artist="Lady GaGa"
+         data-duration="4:11">
+      <div class="t-cover">
+        <img src="images/Die With A Smile.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Die With A Smile</div>
+        <div class="t-artist">Lady GaGa</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:11</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Join Us for a Bite.mp3"
+         data-cover="images/Join Us for a Bite.jpg"
+         data-title="Join Us for a Bite"
+         data-artist="JT Music"
+         data-duration="3:56">
+      <div class="t-cover">
+        <img src="images/Join Us for a Bite.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Join Us for a Bite</div>
+        <div class="t-artist">JT Music</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:56</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Army Dreamers.mp3"
+         data-cover="images/Army Dreamers.jpg"
+         data-title="Army Dreamers"
+         data-artist="Kate Bush"
+         data-duration="2:59">
+      <div class="t-cover">
+        <img src="images/Army Dreamers.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Army Dreamers</div>
+        <div class="t-artist">Kate Bush</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:59</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/telepatía.mp3"
+         data-cover="images/telepatia.jpg"
+         data-title="telepatia"
+         data-artist="Kali Uchis"
+         data-duration="2:39">
+      <div class="t-cover">
+        <img src="images/telepatia.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">telepatia</div>
+        <div class="t-artist">Kali Uchis</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:39</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+               <div class="track-row"
+         data-src="music/I Had Some Help.mp3"
+         data-cover="images/a0300537838_16.jpg"
+         data-title="I Had Some Help"
+         data-artist="Morgan Wallen"
+         data-duration="3:03">
+      <div class="t-cover">
+        <img src="images/a0300537838_16.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">I Had Some Help</div>
+        <div class="t-artist">Morgan Wallen</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:03</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                   <div class="track-row"
+         data-src="music/All Girls Are The Same.mp3"
+         data-cover="images/images.jpg"
+         data-title="All girls are the same"
+         data-artist="JUICE WRLD"
+         data-duration="2:56">
+      <div class="t-cover">
+        <img src="images/images.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">All girls are the same</div>
+        <div class="t-artist">JUICE WRLD</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:56</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                       <div class="track-row"
+         data-src="music/MATADORA.mp3"
+         data-cover="images/ab67616d0000b2738630ce04dcdf0c89f218b7d8.jpg"
+         data-title="MATADORA"
+         data-artist="JUICE WRLD"
+         data-duration="1:28">
+      <div class="t-cover">
+        <img src="images/ab67616d0000b2738630ce04dcdf0c89f218b7d8.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">MATADORA</div>
+        <div class="t-artist">DJ Asul</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">1:28</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                           <div class="track-row"
+         data-src="music/TIKI TIKI.mp3"
+         data-cover="images/Screenshot 2026-03-21 130924.png"
+         data-title="TIKI TIKI"
+         data-artist="QMIIR"
+         data-duration="2:01">
+      <div class="t-cover">
+        <img src="images/Screenshot 2026-03-21 130924.png" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">TIKI TIKI</div>
+        <div class="t-artist">QMIIR</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:01</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                               <div class="track-row"
+         data-src="music/SEM NADA.mp3"
+         data-cover="images/ab67616d00001e02ce10cd7ae7dd95df726ca527.jpg"
+         data-title="SEM NADA"
+         data-artist="Ogryzek"
+         data-duration="1:14">
+      <div class="t-cover">
+        <img src="images/ab67616d00001e02ce10cd7ae7dd95df726ca527.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">SEM NADA</div>
+        <div class="t-artist">Ogryzek</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">1:14</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                                   <div class="track-row"
+         data-src="music/As the World Caves In.mp3"
+         data-cover="images/As the World Caves In.jpg"
+         data-title="As the World Caves In"
+         data-artist="Matt Maltese"
+         data-duration="1:14">
+      <div class="t-cover">
+        <img src="images/As the World Caves In.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">As the World Caves In</div>
+        <div class="t-artist">Matt Maltese</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:38</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/euphoria.mp3"
+         data-cover="images/euphoria.jpg"
+         data-title="euphoria"
+         data-artist="Kendrick Lamar"
+         data-duration="6:23">
+      <div class="t-cover">
+        <img src="images/euphoria.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">euphoria</div>
+        <div class="t-artist">Kendrick Lamar</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">6:23</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/Romantic Homicide.mp3"
+         data-cover="images/Romantic Homicide.jpg"
+         data-title="Romantic Homicide"
+         data-artist="d4vd"
+         data-duration="2:12">
+      <div class="t-cover">
+        <img src="images/Romantic Homicide.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Romantic Homicide</div>
+        <div class="t-artist">d4vd</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:12</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                <div class="track-row"
+         data-src="music/Shut up My Moms Calling.mp3"
+         data-cover="images/Shut up My Moms Calling.jpg"
+         data-title="Shut up My Moms Calling"
+         data-artist="Hotel Ugly"
+         data-duration="2:44">
+      <div class="t-cover">
+        <img src="images/Shut up My Moms Calling.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Shut up My Moms Calling</div>
+        <div class="t-artist">Hotel Ugly</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:44</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                    <div class="track-row"
+         data-src="music/La Chona.mp3"
+         data-cover="images/La Chona.jpg"
+         data-title="La Chona"
+         data-artist="Los Tucanes de Tijuana"
+         data-duration="3:19">
+      <div class="t-cover">
+        <img src="images/La Chona.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">La Chona</div>
+        <div class="t-artist">Los Tucanes de Tijuana</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:19</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/Resting on My Mind.mp3"
+         data-cover="images/Resting on My Mind.jpg"
+         data-title="Resting on My Mind"
+         data-artist="Jontavious Willis"
+         data-duration="3:24">
+      <div class="t-cover">
+        <img src="images/Resting on My Mind.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Resting on My Mind</div>
+        <div class="t-artist">Jontavious Willis</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:24</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/Cheerleader.mp3"
+         data-cover="images/Cheerleader.jpg"
+         data-title="Cheerleader"
+         data-artist="OMI"
+         data-duration="3:00">
+      <div class="t-cover">
+        <img src="images/Cheerleader.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Cheerleader</div>
+        <div class="t-artist">OMI</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:00</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+    
+                        <div class="track-row"
+         data-src="music/Babydoll.mp3"
+         data-cover="images/Babydoll.jpg"
+         data-title="Babydoll"
+         data-artist="Dominic Fike"
+         data-duration="1:37">
+      <div class="t-cover">
+        <img src="images/Babydoll.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Babydoll</div>
+        <div class="t-artist">Dominic Fike</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">1:37</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                            <div class="track-row"
+         data-src="music/NUEVAYoL.mp3"
+         data-cover="images/NUEVAYoL.jpg"
+         data-title="NUEVAYoL"
+         data-artist="Bad Bunny"
+         data-duration="3:03">
+      <div class="t-cover">
+        <img src="images/NUEVAYoL.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">NUEVAYoL</div>
+        <div class="t-artist">Bad Bunny</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:03</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+
+                    <div class="track-row"
+         data-src="music/VOY A LLeVARTE PA PR.mp3"
+         data-cover="images/VOY A LLeVARTE PA PR.jpg"
+         data-title="VOY A LLeVARTE PA PR"
+         data-artist="Bad Bunny"
+         data-duration="2:36">
+      <div class="t-cover">
+        <img src="images/VOY A LLeVARTE PA PR.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">VOY A LLeVARTE PA PR</div>
+        <div class="t-artist">Bad Bunny</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:36</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+    
+                    <div class="track-row"
+         data-src="music/CAFé CON RON.mp3"
+         data-cover="images/CAFé CON RON.jpg"
+         data-title="CAFé CON RON"
+         data-artist="Bad Bunny"
+         data-duration="3:48">
+      <div class="t-cover">
+        <img src="images/CAFé CON RON.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">CAFé CON RON</div>
+        <div class="t-artist">Bad Bunny</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:48</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Dark Red.mp3"
+         data-cover="images/Dark Red.jpg"
+         data-title="Dark Red"
+         data-artist="Steve Lacy"
+         data-duration="2:53">
+      <div class="t-cover">
+        <img src="images/Dark Red.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Dark Red</div>
+        <div class="t-artist">Steve Lacy</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:53</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Everybody Wants To Rule The World.mp3"
+         data-cover="images/Everybody Wants To Rule The World.jpg"
+         data-title="Everybody Wants To Rule The World"
+         data-artist="Tears for Fears"
+         data-duration="4:11">
+      <div class="t-cover">
+        <img src="images/Everybody Wants To Rule The World.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Everybody Wants To Rule The World</div>
+        <div class="t-artist">Tears for Fears</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:11</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/Bohemian Rhapsody.mp3"
+         data-cover="images/Bohemian Rhapsody.jpg"
+         data-title="Bohemian Rhapsody"
+         data-artist="Queen"
+         data-duration="5:55">
+      <div class="t-cover">
+        <img src="images/Bohemian Rhapsody.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Bohemian Rhapsody</div>
+        <div class="t-artist">Queen</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">5:55</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/Fly-day Chinatown.mp3"
+         data-cover="images/Fly-day Chinatown.jpg"
+         data-title="Fly-day Chinatown"
+         data-artist="Yasuha"
+         data-duration="3:30">
+      <div class="t-cover">
+        <img src="images/Fly-day Chinatown.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Fly-day Chinatown</div>
+        <div class="t-artist">Yasuha</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:30</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/blue.mp3"
+         data-cover="images/blue.jpg"
+         data-title="Blue"
+         data-artist="Yung Kai"
+         data-duration="3:34">
+      <div class="t-cover">
+        <img src="images/blue.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Blue</div>
+        <div class="t-artist">Yung Kai</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:34</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                <div class="track-row"
+         data-src="music/Moonlight.mp3"
+         data-cover="images/Moonlight.jpg"
+         data-title="Moonlight"
+         data-artist="Kali Uchis"
+         data-duration="3:07">
+      <div class="t-cover">
+        <img src="images/Moonlight.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Moonlight</div>
+        <div class="t-artist">Kali Uchis</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:07</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                    <div class="track-row"
+         data-src="music/From The Start.mp3"
+         data-cover="images/From The Start.jpg"
+         data-title="From The Start"
+         data-artist="Laufey"
+         data-duration="2:49">
+      <div class="t-cover">
+        <img src="images/From The Start.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">From The Start</div>
+        <div class="t-artist">Laufey</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:49</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/I Thought I Saw Your Face Today.mp3"
+         data-cover="images/I Thought I Saw Your Face Today.jpg"
+         data-title="I Thought I Saw Your Face Today"
+         data-artist="She & Him"
+         data-duration="2:50">
+      <div class="t-cover">
+        <img src="images/I Thought I Saw Your Face Today.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">I Thought I Saw Your Face Today</div>
+        <div class="t-artist">She & Him</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:50</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/Lover Girl.mp3"
+         data-cover="images/Lover Girl.jpg"
+         data-title="Lover Girl"
+         data-artist="Laufey"
+         data-duration="2:44">
+      <div class="t-cover">
+        <img src="images/Lover Girl.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Lover Girl</div>
+        <div class="t-artist">Laufey</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:44</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/505.mp3"
+         data-cover="images/505.jpg"
+         data-title="505"
+         data-artist="Artic Monkeys"
+         data-duration="4:13">
+      <div class="t-cover">
+        <img src="images/505.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">505</div>
+        <div class="t-artist">Artic Monkeys</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:13</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/PRIDE.mp3"
+         data-cover="images/PRIDE.jpg"
+         data-title="PRIDE"
+         data-artist="Kendrick Lamar"
+         data-duration="4:35">
+      <div class="t-cover">
+        <img src="images/PRIDE.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">PRIDE</div>
+        <div class="t-artist">Kendrick Lamar</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:35</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/Ransom.mp3"
+         data-cover="images/Ransom.jpg"
+         data-title="Ransom"
+         data-artist="Lil Tecca"
+         data-duration="2:51">
+      <div class="t-cover">
+        <img src="images/Ransom.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Ransom</div>
+        <div class="t-artist">Lil Tecca</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:51</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/Bad Habit.mp3"
+         data-cover="images/Bad Habit.jpg"
+         data-title="Bad Habit"
+         data-artist="Steve Lacy"
+         data-duration="3:52">
+      <div class="t-cover">
+        <img src="images/Bad Habit.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Bad Habit</div>
+        <div class="t-artist">Steve Lacy</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:52</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+         <div class="track-row"
+         data-src="music/Lalala.mp3"
+         data-cover="images/Lalala.jpg"
+         data-title="Lalala"
+         data-artist="bbno$ & Y2K"
+         data-duration="2:40">
+      <div class="t-cover">
+        <img src="images/Lalala.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Lalala</div>
+        <div class="t-artist">bbno$ & Y2K</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:40</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/St. Chroma.mp3"
+         data-cover="images/St. Chroma.jpg"
+         data-title="St. Chroma"
+         data-artist="Tyler the Creator"
+         data-duration="3:17">
+      <div class="t-cover">
+        <img src="images/St. Chroma.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">St. Chroma</div>
+        <div class="t-artist">Tyler the Creator</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:17</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+    
+        <div class="track-row"
+         data-src="music/peekaboo.mp3"
+         data-cover="images/peekaboo.jpg"
+         data-title="peekaboo"
+         data-artist="Kendrick Lamar & Denzel Curry"
+         data-duration="2:35">
+      <div class="t-cover">
+        <img src="images/peekaboo.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">peekaboo</div>
+        <div class="t-artist">Kendrick Lamar & Denzel Curry</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:35</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Just Right.mp3"
+         data-cover="images/Just Right.jpg"
+         data-title="Just Right"
+         data-artist="Andrew DVEM"
+         data-duration="2:51">
+      <div class="t-cover">
+        <img src="images/Just Right.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Just Right</div>
+        <div class="t-artist">Andrew DVEM</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:51</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Santa Baby.mp3"
+         data-cover="images/Santa Baby.jpg"
+         data-title="Santa Baby"
+         data-artist="Laufey"
+         data-duration="3:02">
+      <div class="t-cover">
+        <img src="images/Santa Baby.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Santa Baby</div>
+        <div class="t-artist">Laufey</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:02</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/The Fine Print.mp3"
+         data-cover="images/The Fine Print.jpg"
+         data-title="The Fine Print"
+         data-artist="The Stupendium"
+         data-duration="4:34">
+      <div class="t-cover">
+        <img src="images/The Fine Print.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">The Fine Print</div>
+        <div class="t-artist">The Stupendium</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:34</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/I Wonder.mp3"
+         data-cover="images/I Wonder.jpg"
+         data-title="I Wonder"
+         data-artist="Kanye West"
+         data-duration="4:03">
+      <div class="t-cover">
+        <img src="images/I Wonder.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">I Wonder</div>
+        <div class="t-artist">Kanye West</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:03</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Another One Bites The Dust.mp3"
+         data-cover="images/Another One Bites The Dust.jpg"
+         data-title="Another One Bites The Dust"
+         data-artist="Queen"
+         data-duration="3:34">
+      <div class="t-cover">
+        <img src="images/Another One Bites The Dust.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Another One Bites The Dust</div>
+        <div class="t-artist">Queen</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:34</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Bella ciao.mp3"
+         data-cover="images/Bella ciao.jpg"
+         data-title="Bella Ciao"
+         data-artist="Fonola Band"
+         data-duration="2:06">
+      <div class="t-cover">
+        <img src="images/Bella ciao.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Bella Ciao</div>
+        <div class="t-artist">Fonola Band</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:06</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+         <div class="track-row"
+         data-src="music/this is what heartbreak feels like.mp3"
+         data-cover="images/this is what heartbreak feels like.jpg"
+         data-title="this is what heartbreak feels like"
+         data-artist="J4KE"
+         data-duration="2:37">
+      <div class="t-cover">
+        <img src="images/this is what heartbreak feels like.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">this is what heartbreak feels like</div>
+        <div class="t-artist">J4KE</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:37</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/Freaks.mp3"
+         data-cover="images/Freaks.jpg"
+         data-title="Freaks"
+         data-artist="Surf Curse"
+         data-duration="2:27">
+      <div class="t-cover">
+        <img src="images/Freaks.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Freaks</div>
+        <div class="t-artist">Surf Curse</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:27</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/My Ordinary Life.mp3"
+         data-cover="images/My Ordinary Life.jpg"
+         data-title="My Ordinary Life"
+         data-artist="The Living Tombstone"
+         data-duration="2:50">
+      <div class="t-cover">
+        <img src="images/My Ordinary Life.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">My Ordinary Life</div>
+        <div class="t-artist">The Living Tombstone</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:50</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/My Way.mp3"
+         data-cover="images/My Way.jpg"
+         data-title="My Way"
+         data-artist="Frank Sinatra"
+         data-duration="4:36">
+      <div class="t-cover">
+        <img src="images/My Way.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">My Way</div>
+        <div class="t-artist">Frank Sinatra</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:36</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src= "music/Nothings New.mp3"
+         data-cover="images/Nothings New.jpg"
+         data-title="Nothing`s New"
+         data-artist="Rio Romero"
+         data-duration="3:31">
+      <div class="t-cover">
+        <img src="images/Nothings New.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Nothing`s New</div>
+        <div class="t-artist">Rio Romero</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:31</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/squabble up.mp3"
+         data-cover="images/squabble up.jpg"
+         data-title="squabble up"
+         data-artist="Kendrick Lamar"
+         data-duration="2:38">
+      <div class="t-cover">
+        <img src="images/squabble up.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">squabble up</div>
+        <div class="t-artist">Kendrick Lamar</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:38</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/Take A Slice.mp3"
+         data-cover="images/Take A Slice.jpg"
+         data-title="Take A Slice"
+         data-artist="Glass Animals"
+         data-duration="3:49">
+      <div class="t-cover">
+        <img src="images/Take A Slice.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Take A Slice</div>
+        <div class="t-artist">Glass Animals</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:49</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/United In Grief.mp3"
+         data-cover="images/United In Grief.jpg"
+         data-title="United In Grief"
+         data-artist="Kendrick Lamar"
+         data-duration="4:15">
+      <div class="t-cover">
+        <img src="images/United In Grief.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">United In Grief</div>
+        <div class="t-artist">Kendrick Lamar</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:15</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/California Gurls.mp3"
+         data-cover="images/California Gurls.jpg"
+         data-title="California Gurls"
+         data-artist="Katy Parry & Snoop Dogg"
+         data-duration="4:00">
+      <div class="t-cover">
+        <img src="images/California Gurls.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">California Gurls</div>
+        <div class="t-artist">Katy Parry & Snoop Dogg</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:00</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Dream Sweet in Sea Major.mp3"
+         data-cover="images/Dream Sweet in Sea Major.jpg"
+         data-title="Dream Sweet in Sea Major"
+         data-artist="Miracle Musical"
+         data-duration="7:00">
+      <div class="t-cover">
+        <img src="images/Dream Sweet in Sea Major.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Dream Sweet in Sea Major</div>
+        <div class="t-artist">Miracle Musical</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">7:00</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Call Me Maybe.mp3"
+         data-cover="images/Call Me Maybe.jpg"
+         data-title="Call Me Maybe"
+         data-artist="Carly Rae Jepsen"
+         data-duration="3:13">
+      <div class="t-cover">
+        <img src="images/Call Me Maybe.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Call Me Maybe</div>
+        <div class="t-artist">Carly Rae Jepsen</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:13</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/We ll Meet Again.mp3"
+         data-cover="images/We ll Meet Again.jpg"
+         data-title="We'll Meet Again"
+         data-artist="Vera Lynn"
+         data-duration="3:01">
+      <div class="t-cover">
+        <img src="images/We ll Meet Again.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">We'll Meet Again</div>
+        <div class="t-artist">Vera Lynn</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:01</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Discord.mp3"
+         data-cover="images/Discord.jpg"
+         data-title="Discord"
+         data-artist="The Living Tombstone"
+         data-duration="3:13">
+      <div class="t-cover">
+        <img src="images/Discord.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Discord</div>
+        <div class="t-artist">The Living Tombstone</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:13</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Strategy.mp3"
+         data-cover="images/Strategy.jpg"
+         data-title="Strategy"
+         data-artist="TWICE & Megan thee Stallion"
+         data-duration="3:21">
+      <div class="t-cover">
+        <img src="images/Strategy.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Strategy</div>
+        <div class="t-artist">TWICE & Megan thee Stallion</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:21</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Blueberry Faygo.mp3"
+         data-cover="images/Blueberry Faygo.jpg"
+         data-title="Blueberry Faygo"
+         data-artist="Lil Mosey"
+         data-duration="2:42">
+      <div class="t-cover">
+        <img src="images/Blueberry Faygo.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Blueberry Faygo</div>
+        <div class="t-artist">Lil Mosey</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:42</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    <div class="track-row"
+         data-src="music/Thats What I Like.mp3"
+         data-cover="images/Thats What I Like.jpg"
+         data-title="Thats What I Like"
+         data-artist="Bruno Mars"
+         data-duration="3:26">
+      <div class="t-cover">
+        <img src="images/Thats What I Like.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Thats What I Like</div>
+        <div class="t-artist">Bruno Mars</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:26</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Around the World.mp3"
+         data-cover="images/Around the World.jpg"
+         data-title="Around the World"
+         data-artist="Daft Punk"
+         data-duration="7:09">
+      <div class="t-cover">
+        <img src="images/Around the World.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Around the World</div>
+        <div class="t-artist">Daft Punk</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">7:09</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/CITY OF ANGELS.mp3"
+         data-cover="images/CITY OF ANGELS.jpg"
+         data-title="CITY OF ANGELS"
+         data-artist="24kGoldn"
+         data-duration="1:52">
+      <div class="t-cover">
+        <img src="images/CITY OF ANGELS.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">CITY OF ANGELS</div>
+        <div class="t-artist">24kGoldn</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">1:52</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/White Ball.mp3"
+         data-cover="images/Miracle.jpg"
+         data-title="White Ball"
+         data-artist="Miracle Musical"
+         data-duration="3:35">
+      <div class="t-cover">
+        <img src="images/Miracle.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">White Ball</div>
+        <div class="t-artist">Miracle Musical</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:35</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Isle Unto Thyself.mp3"
+         data-cover="images/Miracle.jpg"
+         data-title="Isle Unto Thyself"
+         data-artist="Miracle Musical"
+         data-duration="3:47">
+      <div class="t-cover">
+        <img src="images/Miracle.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Isle Unto Thyself</div>
+        <div class="t-artist">Miracle Musical</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:47</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Time Machine.mp3"
+         data-cover="images/Miracle.jpg"
+         data-title="Time Machine"
+         data-artist="Miracle Musical"
+         data-duration="4:12">
+      <div class="t-cover">
+        <img src="images/Miracle.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Time Machine</div>
+        <div class="t-artist">Miracle Musical</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:12</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+
+    
+        <div class="track-row"
+         data-src="music/Murders.mp3"
+         data-cover="images/Miracle.jpg"
+         data-title="Murders"
+         data-artist="Miracle Musical"
+         data-duration="3:43">
+      <div class="t-cover">
+        <img src="images/Miracle.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Murders</div>
+        <div class="t-artist">Miracle Musical</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:43</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+        <div class="track-row"
+         data-src="music/Starkiller.mp3"
+         data-cover="images/Bear Ghost.jpg"
+         data-title="Starkiller"
+         data-artist="Bear Ghost"
+         data-duration="3:50">
+      <div class="t-cover">
+        <img src="images/Bear Ghost.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Starkiller</div>
+        <div class="t-artist">Bear Ghost</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:50</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+        <div class="track-row"
+         data-src="music/Necromancin Dancin.mp3"
+         data-cover="images/Bear Ghost.jpg"
+         data-title="Necromancin Dancin"
+         data-artist="Bear Ghost"
+         data-duration="3:47">
+      <div class="t-cover">
+        <img src="images/Bear Ghost.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Necromancin Dancin</div>
+        <div class="t-artist">Bear Ghost</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:47</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+        <div class="track-row"
+         data-src="music/Just Apathy.mp3"
+         data-cover="images/Tally Hall 1.jpg"
+         data-title="Just Apathy"
+         data-artist="Tally Hall"
+         data-duration="7:00">
+      <div class="t-cover">
+        <img src="images/Tally Hall 1.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Just Apathy</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:11</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/Banana Man.mp3"
+         data-cover="images/Tally Hall 1.jpg"
+         data-title="Banana Man"
+         data-artist="Tally Hall"
+         data-duration="4:09">
+      <div class="t-cover">
+        <img src="images/Tally Hall 1.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Banana Man</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:09</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+            <div class="track-row"
+         data-src="music/Spring and a Storm.mp3"
+         data-cover="images/Tally Hall 1.jpg"
+         data-title="Spring and a Storm"
+         data-artist="Tally Hall"
+         data-duration="4:47">
+      <div class="t-cover">
+        <img src="images/Tally Hall 1.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Spring and a Storm</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:47</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+                <div class="track-row"
+         data-src="music/Spring and a Storm.mp3"
+         data-cover="images/Tally Hall 2.jpg"
+         data-title="Spring and a Storm"
+         data-artist="Tally Hall"
+         data-duration="4:47">
+      <div class="t-cover">
+        <img src="images/Tally Hall 2.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Spring and a Storm</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:47</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+    
+                <div class="track-row"
+         data-src="music/Never Meant to Know.mp3"
+         data-cover="images/Tally Hall 2.jpg"
+         data-title="Never Meant to Know"
+         data-artist="Tally Hall"
+         data-duration="3:40">
+      <div class="t-cover">
+        <img src="images/Tally Hall 2.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Never Meant to Know</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:40</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+    
+                <div class="track-row"
+         data-src="music/Cannibal.mp3"
+         data-cover="images/Tally Hall 2.jpg"
+         data-title="Cannibal"
+         data-artist="Tally Hall"
+         data-duration="3:28">
+      <div class="t-cover">
+        <img src="images/Tally Hall 2.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Cannibal</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:28</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                <div class="track-row"
+         data-src="music/You & Me.mp3"
+         data-cover="images/Tally Hall 2.jpg"
+         data-title="You & Me"
+         data-artist="Tally Hall"
+         data-duration="2:52">
+      <div class="t-cover">
+        <img src="images/Tally Hall 2.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">You & Me</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:52</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+                <div class="track-row"
+         data-src="music/Young Girl A.mp3"
+         data-cover="images/Young Girl A.jpg"
+         data-title="Young Girl A"
+         data-artist="Siinamota"
+         data-duration="3:41">
+      <div class="t-cover">
+        <img src="images/Young Girl A.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Young Girl A</div>
+        <div class="t-artist">Siinamota</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:41</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+                <div class="track-row"
+         data-src="music/Fly Me To the Moon.mp3"
+         data-cover="images/My Way.jpg"
+         data-title="Fly Me To the Moon"
+         data-artist="Frank Sinatra"
+         data-duration="2:27">
+      <div class="t-cover">
+        <img src="images/My Way.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Fly Me To the Moon</div>
+        <div class="t-artist">Frank Sinatra</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:27</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+    
+                <div class="track-row"
+         data-src="music/The Main Character.mp3"
+         data-cover="images/The Main Character.jpg"
+         data-title="The Main Character"
+         data-artist="Will Wood"
+         data-duration="4:25">
+      <div class="t-cover">
+        <img src="images/The Main Character.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">The Main Character</div>
+        <div class="t-artist">Will Wood</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:25</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+    
+                <div class="track-row"
+         data-src="music/Digital Silence.mp3"
+         data-cover="images/Digital Silence.jpg"
+         data-title="Digital Silence"
+         data-artist="Peter McPoland"
+         data-duration="3:18">
+      <div class="t-cover">
+        <img src="images/Digital Silence.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Digital Silence</div>
+        <div class="t-artist">Peter McPoland</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:18</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                        <div class="track-row"
+         data-src="music/Gangstas Paradise.mp3"
+         data-cover="images/Gangstas Paradise.jpg"
+         data-title="Gangstas Paradise"
+         data-artist="Coolio"
+         data-duration="4:00">
+      <div class="t-cover">
+        <img src="images/Gangstas Paradise.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Gangstas Paradise</div>
+        <div class="t-artist">Coolio</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:00</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                <div class="track-row"
+         data-src="music/13.mp3"
+         data-cover="images/Tally Hall 1.jpg"
+         data-title="13"
+         data-artist="Tally Hall"
+         data-duration="0:13">
+      <div class="t-cover">
+        <img src="images/Tally Hall 1.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">13</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">0:13</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                <div class="track-row"
+         data-src="music/Ruler of Everything.mp3"
+         data-cover="images/Tally Hall 1.jpg"
+         data-title="Ruler of Everything"
+         data-artist="Tally Hall"
+         data-duration="3:42">
+      <div class="t-cover">
+        <img src="images/Tally Hall 1.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Ruler of Everything</div>
+        <div class="t-artist">Tally Hall</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:42</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+    
+                <div class="track-row"
+         data-src="music/this is what space feels like.mp3"
+         data-cover="images/this is what space feels like.jpg"
+         data-title="this is what space feels like"
+         data-artist="JVKE"
+         data-duration="3:03">
+      <div class="t-cover">
+        <img src="images/this is what space feels like.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">this is what space feels like</div>
+        <div class="t-artist">JVKE</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:03</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                <div class="track-row"
+         data-src="music/A Thousand Years.mp3"
+         data-cover="images/A Thousand Years.jpg"
+         data-title="A Thousand Years"
+         data-artist="John Micheal Howell, JVKE, and ZVC"
+         data-duration="3:00">
+      <div class="t-cover">
+        <img src="images/A Thousand Years.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">A Thousand Years</div>
+        <div class="t-artist">John Micheal Howell, JVKE, and ZVC</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:00</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                 <div class="track-row"
+         data-src="music/Puppet.mp3"
+         data-cover="images/Puppet.jpg"
+         data-title="Puppet"
+         data-artist="John Micheal Howell"
+         data-duration="2:14">
+      <div class="t-cover">
+        <img src="images/Puppet.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Puppet</div>
+        <div class="t-artist">John Micheal Howell</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:14</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                 <div class="track-row"
+         data-src="music/Call Me By Your Name.mp3"
+         data-cover="images/Call Me By Your Name.jpg"
+         data-title="Call Me By Your Name"
+         data-artist="Lil Nas X"
+         data-duration="2:17">
+      <div class="t-cover">
+        <img src="images/Call Me By Your Name.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Call Me By Your Name</div>
+        <div class="t-artist">Lil Nas X</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:17</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                 <div class="track-row"
+         data-src="music/Dream On.mp3"
+         data-cover="images/Dream On.jpg"
+         data-title="Dream On"
+         data-artist="Aerosmith"
+         data-duration="4:25">
+      <div class="t-cover">
+        <img src="images/Dream On.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Dream On</div>
+        <div class="t-artist">Aerosmith</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:25</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+                     <div class="track-row"
+         data-src="music/Dracula.mp3"
+         data-cover="images/Dracula.jpg"
+         data-title="Dracula"
+         data-artist="Tame Impala"
+         data-duration="3:25">
+      <div class="t-cover">
+        <img src="images/Dracula.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Dracula</div>
+        <div class="t-artist">Tame Impala</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:25</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Cant the Future Just Wait.mp3"
+         data-cover="images/Cant the Future Just Wait.jpg"
+         data-title="Can´t the Future Just Wait"
+         data-artist="Kaden MacKay"
+         data-duration="3:13">
+      <div class="t-cover">
+        <img src="images/Cant the Future Just Wait.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Can´t the Future Just Wait</div>
+        <div class="t-artist">Kaden MacKay</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:13</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+        <div class="track-row"
+         data-src="music/Beat It.mp3"
+         data-cover="images/Beat It.jpg"
+         data-title="Beat It"
+         data-artist="Micheal Jackson"
+         data-duration="4:18">
+      <div class="t-cover">
+        <img src="images/Beat It.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Beat It</div>
+        <div class="t-artist">Micheal Jackson</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:18</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+         <div class="track-row"
+         data-src="music/Billie Jean.mp3"
+         data-cover="images/Billie Jean.jpg"
+         data-title="Billie Jean"
+         data-artist="Micheal Jackson"
+         data-duration="4:53">
+      <div class="t-cover">
+        <img src="images/Billie Jean.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Billie Jean</div>
+        <div class="t-artist">Micheal Jackson</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">4:53</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+             <div class="track-row"
+         data-src="music/Alien Boy.mp3"
+         data-cover="images/Alien Boy.jpg"
+         data-title="Alien Boy"
+         data-artist="Oliver Tree"
+         data-duration="2:43">
+      <div class="t-cover">
+        <img src="images/Alien Boy.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">Alien Boy</div>
+        <div class="t-artist">Oliver Tree</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">2:43</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+
+<div class="track-row"
+     data-src="music/Charlies Inferno.mp3"
+     data-cover="images/Charlies Inferno.jpg"
+     data-title="Charlie's Inferno"
+     data-artist="That Handsome Devil"
+     data-duration="3:44">
+  <div class="t-cover">
+    <img src="images/Charlies Inferno.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="cover-fallback" style="display:none">♪</div>
+    <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+  </div>
+  <div class="t-meta">
+    <div class="t-name">Charlie's Inferno</div>
+    <div class="t-artist">That Handsome Devil</div>
+  </div>
+  <div class="t-right">
+    <span class="t-dur">3:44</span>
+    <button class="q-add-btn">+ Q</button>
+  </div>
+</div>
+
+             <div class="track-row"
+         data-src="music/The Night Begins to Shine.mp3"
+         data-cover="images/The Night Begins to Shine.jpg"
+         data-title="The Night Begins to Shine"
+         data-artist="B.E.R"
+         data-duration="3:30">
+      <div class="t-cover">
+        <img src="images/The Night Begins to Shine.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="cover-fallback" style="display:none">♪</div>
+        <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      </div>
+      <div class="t-meta">
+        <div class="t-name">The Night Begins to Shine</div>
+        <div class="t-artist">B.E.R</div>
+      </div>
+      <div class="t-right">
+        <span class="t-dur">3:30</span>
+        <button class="q-add-btn">+ Q</button>
+      </div>
+    </div>
+<div class="track-row"
+     data-src="music/old mans grace.mp3"
+     data-title="Old Mans Grace"
+     data-artist="Nathan Evans">
+  <img src="images/YOUR_ALBUM_ART.jpg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+  <!-- fallback art div goes here -->
+</div>
+
+
+    <!--- All Tracks Must Not Cross This Line --->
+    <!--- As Per Order of Head Dev & Owner RVEPRTY-->
+
+    
+      <div class="no-results" id="no-results" style="display:none">NO RESULTS FOUND.</div>
+    </div>
+  </aside>
+
+  <!-- PLAYER -->
+  <main class="player-main">
+    <div class="art-wrap">
+      <div class="art-frame" id="art-frame">
+        <img id="art-img" src="" style="display:none">
+        <div class="art-empty" id="art-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="9" x2="12" y2="2"/></svg>
+          <span>SELECT A TRACK</span>
+        </div>
+      </div>
+      <div class="disc" id="disc"></div>
+    </div>
+    <div class="player-info">
+      <div class="player-idle" id="player-idle">NOTHING PLAYING</div>
+      <div class="player-title" id="player-title" style="display:none"></div>
+      <div class="player-artist" id="player-artist" style="display:none"></div>
+    </div>
+    <div class="progress-section">
+      <div class="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
+      <div class="prog-track" id="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+    <div class="controls">
+      <button class="ctrl" id="btn-shuffle" title="Shuffle" onclick="toggleShuffle()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+      </button>
+      <button class="ctrl" onclick="prevTrack()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+      </button>
+      <button class="play-pause" onclick="togglePlay()">
+        <svg id="play-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <button class="ctrl" onclick="nextTrack()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+      </button>
+      <button class="ctrl" id="btn-repeat" title="Repeat" onclick="toggleRepeat()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+    </div>
+    <div class="vol-row">
+      <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+      <input type="range" id="vol" min="0" max="1" step="0.02" value="0.85">
+      <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    </div>
+    <audio id="audio"></audio>
+  </main>
+
+  <!-- QUEUE / LYRICS -->
+  <aside class="queue-panel">
+    <div class="panel-tabs">
+      <div class="panel-tab active" id="tab-queue" onclick="switchTab('queue')">Queue <span id="q-badge"></span></div>
+      <div class="panel-tab" id="tab-lyrics" onclick="switchTab('lyrics')">Lyrics</div>
+    </div>
+    <div class="panel-body">
+      <div class="panel-pane active" id="pane-queue">
+        <div class="queue-scroll" id="queue-scroll">
+          <div class="queue-empty-msg">EMPTY.<br>HOVER A TRACK<br>AND PRESS + Q</div>
+        </div>
+      </div>
+      <div class="panel-pane" id="pane-lyrics">
+        <div class="lyrics-pane" id="lyrics-pane">
+          <div class="lyrics-state" id="lyrics-state">SELECT A TRACK<br>TO SEE LYRICS</div>
+        </div>
+        <div class="offset-bar">
+          <span class="offset-label">OFFSET</span>
+          <button class="offset-btn" onclick="adjustOffset(-0.5)">−</button>
+          <span class="offset-val" id="offset-val">0.0s</span>
+          <button class="offset-btn" onclick="adjustOffset(+0.5)">+</button>
+          <button class="offset-reset" onclick="resetOffset()">RESET</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Theme
+(function(){
+  var THEMES={midnight:{bg:'#0a0a0a',surface:'#111',surface2:'#1a1a1a',border:'#2a2a2a',accent:'#c50cf9',text:'#e8e8e8',textDim:'#666',textMuted:'#3a3a3a'},neon:{bg:'#050510',surface:'#0d0d1f',surface2:'#14142e',border:'#1e1e3f',accent:'#4f9cf9',text:'#e8f0ff',textDim:'#5a6a88',textMuted:'#2a3048'},galaxy:{bg:'#06020f',surface:'#100820',surface2:'#180c2e',border:'#2a1540',accent:'#b57bee',text:'#eee8ff',textDim:'#6a5a88',textMuted:'#2e1e44'},ocean:{bg:'#020a14',surface:'#061622',surface2:'#0b2233',border:'#0e3040',accent:'#00c8ff',text:'#d8f4ff',textDim:'#4a7a99',textMuted:'#0d2233'},crimson:{bg:'#0f0005',surface:'#1a0008',surface2:'#220010',border:'#3a0018',accent:'#ff2255',text:'#ffe8ec',textDim:'#884455',textMuted:'#3a1020'},gold:{bg:'#0a0800',surface:'#141000',surface2:'#1e1800',border:'#302400',accent:'#f5c518',text:'#fff8e0',textDim:'#886633',textMuted:'#2e2200'},forest:{bg:'#020a04',surface:'#071208',surface2:'#0d1e10',border:'#142e18',accent:'#39d98a',text:'#d8ffe8',textDim:'#4a8860',textMuted:'#0d2214'},sakura:{bg:'#0f0508',surface:'#1a0810',surface2:'#220e18',border:'#381a28',accent:'#ff6b9d',text:'#ffe8f0',textDim:'#885566',textMuted:'#2e0e1a'}};
+  function rgba(h,a){h=h.replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');var n=parseInt(h,16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+  window.applyTheme=function(id){var t=THEMES[id]||THEMES.midnight;var s=document.documentElement.style;s.setProperty('--bg',t.bg);s.setProperty('--surface',t.surface);s.setProperty('--surface2',t.surface2);s.setProperty('--surface3',t.surface2);s.setProperty('--border',t.border);s.setProperty('--accent',t.accent);s.setProperty('--accent-dim',rgba(t.accent,0.10));s.setProperty('--accent-glow',rgba(t.accent,0.25));s.setProperty('--text',t.text);s.setProperty('--text-dim',t.textDim);s.setProperty('--text-muted',t.textMuted);};
+  localStorage.setItem('nrg_theme','crimson');localStorage.setItem('nrg_theme_selected','crimson');
+  window.applyTheme('crimson');
+})();
+
+
+// Player logic (preserved from original)
+const audio=document.getElementById('audio');
+let currentEl=null,playing=false,shuffle=false,repeat=false,queue=[];
+let syncedLines=[],lyricsCache={},lastLineIdx=-1,offsetStore={},currentOffset=0;
+const $=id=>document.getElementById(id);
+const fmt=s=>isNaN(s)||!s?'0:00':`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tid);t._tid=setTimeout(()=>t.classList.remove('show'),2000);}
+function switchTab(tab){document.querySelectorAll('.panel-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.panel-pane').forEach(p=>p.classList.remove('active'));$('tab-'+tab).classList.add('active');$('pane-'+tab).classList.add('active');}
+function adjustOffset(delta){if(!currentEl)return;currentOffset=Math.round((currentOffset+delta)*10)/10;offsetStore[currentEl.dataset.src]=currentOffset;$('offset-val').textContent=(currentOffset>=0?'+':'')+currentOffset.toFixed(1)+'s';syncHighlight(audio.currentTime);}
+function resetOffset(){if(!currentEl)return;currentOffset=0;offsetStore[currentEl.dataset.src]=0;$('offset-val').textContent='0.0s';syncHighlight(audio.currentTime);}
+
+async function fetchLyrics(title,artist){
+  const key=`${title}||${artist}`;
+  if(lyricsCache[key]!==undefined)return lyricsCache[key];
+  try{
+    const q=encodeURIComponent(`${title} ${artist}`);
+    const res=await fetch(`https://lrclib.net/api/search?q=${q}`);
+    const results=await res.json();
+    if(!results.length){lyricsCache[key]=null;return null;}
+    const exact=results.find(r=>r.trackName?.toLowerCase()===title.toLowerCase()&&r.artistName?.toLowerCase()===artist.toLowerCase());
+    const hit=exact||results[0];
+    const out={synced:hit.syncedLyrics||null,plain:hit.plainLyrics||null};
+    lyricsCache[key]=out;return out;
+  }catch{lyricsCache[key]=null;return null;}
+}
+
+function parseLrc(lrc){return lrc.split('\n').map(line=>{const m=line.match(/^\[(\d+):(\d+\.\d+)\](.*)/);if(!m)return null;return{time:parseInt(m[1])*60+parseFloat(m[2]),text:m[3].trim()};} ).filter(l=>l&&l.text);}
+
+function renderLyrics(data){
+  const pane=$('lyrics-pane');syncedLines=[];lastLineIdx=-1;
+  if(!data){pane.innerHTML='<div class="lyrics-state">NO LYRICS FOUND<br>FOR THIS TRACK</div>';return;}
+  if(data.synced){const parsed=parseLrc(data.synced);if(parsed.length){pane.innerHTML='';pane.appendChild(Object.assign(document.createElement('div'),{style:'height:120px'}));parsed.forEach(l=>{const span=document.createElement('span');span.className='lyric-line';span.textContent=l.text;span.addEventListener('click',()=>{audio.currentTime=Math.max(0,l.time-currentOffset);});pane.appendChild(span);syncedLines.push({time:l.time,el:span});});pane.appendChild(Object.assign(document.createElement('div'),{style:'height:200px'}));return;}}
+  if(data.plain){pane.innerHTML=`<div style="padding:20px 20px 60px;font-family:var(--sans);font-size:13px;line-height:2;color:var(--text-dim);white-space:pre-wrap">${data.plain}</div>`;}else{pane.innerHTML='<div class="lyrics-state">NO LYRICS FOUND<br>FOR THIS TRACK</div>';}
+}
+
+function syncHighlight(currentTime){
+  if(!syncedLines.length)return;
+  const adjusted=currentTime+currentOffset;let idx=-1;
+  for(let i=0;i<syncedLines.length;i++){if(syncedLines[i].time<=adjusted)idx=i;else break;}
+  if(idx===lastLineIdx)return;lastLineIdx=idx;
+  syncedLines.forEach((l,i)=>{l.el.classList.toggle('active',i===idx);l.el.classList.toggle('passed',i<idx);});
+  if(idx>=0){const pane=$('lyrics-pane'),el=syncedLines[idx].el;pane.scrollTop=el.offsetTop-pane.clientHeight/2+el.clientHeight/2;}
+}
+
+function loadRow(row,autoplay=true){
+  if(currentEl)currentEl.classList.remove('active');
+  currentEl=row;row.classList.add('active');
+  audio.src=row.dataset.src;
+  const img=$('art-img'),empty=$('art-empty');
+  img.src=row.dataset.cover;img.onload=()=>{img.style.display='';empty.style.display='none';};img.onerror=()=>{img.style.display='none';empty.style.display='';};
+  $('player-idle').style.display='none';$('player-title').style.display='';$('player-artist').style.display='';
+  $('player-title').textContent=row.dataset.title;$('player-artist').textContent=row.dataset.artist;
+  currentOffset=offsetStore[row.dataset.src]||0;$('offset-val').textContent=(currentOffset>=0?'+':'')+currentOffset.toFixed(1)+'s';
+  syncedLines=[];lastLineIdx=-1;$('lyrics-pane').innerHTML='<div class="lyrics-state">SEARCHING…</div>';
+  fetchLyrics(row.dataset.title,row.dataset.artist).then(renderLyrics);
+  if(autoplay){audio.play();setPlaying(true);}
+}
+
+function setPlaying(state){playing=state;$('play-icon').innerHTML=state?'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>':'<polygon points="5 3 19 12 5 21 5 3"/>';state?$('disc').classList.add('spin'):$('disc').classList.remove('spin');}
+function togglePlay(){if(!currentEl){const f=document.querySelector('.track-row');if(f)loadRow(f);return;}playing?(audio.pause(),setPlaying(false)):(audio.play(),setPlaying(true));}
+function prevTrack(){if(audio.currentTime>3){audio.currentTime=0;return;}const rows=[...document.querySelectorAll('.track-row')],idx=rows.indexOf(currentEl);loadRow(idx>0?rows[idx-1]:rows[rows.length-1]);}
+function nextTrack(){if(queue.length){const n=queue.shift();renderQueue();loadRow(n);return;}const rows=[...document.querySelectorAll('.track-row')];if(!rows.length)return;if(shuffle){let r;do{r=Math.floor(Math.random()*rows.length);}while(rows[r]===currentEl&&rows.length>1);loadRow(rows[r]);}else{loadRow(rows[(rows.indexOf(currentEl)+1)%rows.length]);}}
+function toggleShuffle(){shuffle=!shuffle;$('btn-shuffle').classList.toggle('lit',shuffle);toast(shuffle?'SHUFFLE ON':'SHUFFLE OFF');}
+function toggleRepeat(){repeat=!repeat;$('btn-repeat').classList.toggle('lit',repeat);toast(repeat?'REPEAT ON':'REPEAT OFF');}
+
+$('prog-track').addEventListener('click',e=>{if(!audio.duration)return;const r=e.currentTarget.getBoundingClientRect();audio.currentTime=((e.clientX-r.left)/r.width)*audio.duration;});
+audio.addEventListener('timeupdate',()=>{const pct=audio.duration?(audio.currentTime/audio.duration)*100:0;$('prog-fill').style.width=pct+'%';$('t-cur').textContent=fmt(audio.currentTime);$('t-dur').textContent=fmt(audio.duration);syncHighlight(audio.currentTime);});
+audio.addEventListener('ended',()=>{if(repeat){audio.play();return;}nextTrack();});
+audio.addEventListener('play',()=>setPlaying(true));audio.addEventListener('pause',()=>setPlaying(false));
+$('vol').addEventListener('input',e=>{audio.volume=e.target.value;});audio.volume=0.85;
+
+document.querySelectorAll('.track-row').forEach(row=>{
+  row.addEventListener('click',e=>{if(e.target.closest('.q-add-btn'))return;loadRow(row);});
+  row.querySelector('.q-add-btn').addEventListener('click',e=>{e.stopPropagation();addToQueue(row);});
+});
+
+$('search').addEventListener('input',e=>{
+  const q=e.target.value.toLowerCase();let visible=0;
+  document.querySelectorAll('.track-row').forEach(row=>{const match=!q||row.dataset.title.toLowerCase().includes(q)||row.dataset.artist.toLowerCase().includes(q);row.style.display=match?'':'none';if(match)visible++;});
+  $('no-results').style.display=visible===0?'':'none';
+});
+
+function addToQueue(row){queue.push(row);renderQueue();toast(`QUEUED: ${row.dataset.title}`);}
+function renderQueue(){
+  const scroll=$('queue-scroll'),badge=$('q-badge');
+  if(badge)badge.textContent=queue.length?`(${queue.length})`:'';
+  if(!queue.length){scroll.innerHTML='<div class="queue-empty-msg">EMPTY.<br>HOVER A TRACK<br>AND PRESS + Q</div>';return;}
+  scroll.innerHTML='<div class="queue-next-label">NEXT UP</div>';
+  queue.forEach((row,i)=>{
+    const d=document.createElement('div');d.className='queue-row';
+    d.innerHTML=`<span class="q-num">${i+1}</span><div class="q-thumb"><img src="${row.dataset.cover}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover"></div><div class="q-info"><div class="q-name">${row.dataset.title}</div><div class="q-artist">${row.dataset.artist}</div></div><button class="q-remove" title="Remove"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+    d.addEventListener('click',e=>{if(e.target.closest('.q-remove')){queue.splice(i,1);renderQueue();return;}queue.splice(i,1);renderQueue();loadRow(row);});
+    scroll.appendChild(d);
+  });
+}
+</script>
+
+<script src="/discord-popup.js"></script>
+</body>
+</html>

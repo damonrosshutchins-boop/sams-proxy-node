@@ -1,0 +1,17 @@
+{
+  "name": "sams-proxy",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@mercuryworkshop/wisp-js": "^0.4.1",
+    "compression": "^1.8.1",
+    "express": "^5.0.1"
+  }
+}

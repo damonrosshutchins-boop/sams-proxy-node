@@ -1,0 +1,7 @@
+# One-click Node host with websocket support (needed for the proxy tunnel).
+services:
+  - type: web
+    name: sams-proxy
+    runtime: docker
+    plan: free
+    healthCheckPath: /check
