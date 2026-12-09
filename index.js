@@ -16,8 +16,9 @@ try {
   if (wispPkg.logging) wispPkg.logging.set_level(wispPkg.logging.NONE);
   Object.assign(wisp.options, {
     allow_udp_streams: false,
-    // Resolve through fast public resolvers instead of the host's (often slow) one.
-    dns_servers: ["1.1.1.1", "8.8.8.8"],
+    // Ask for IPv4 first: some hosts and home networks answer with an IPv6 address
+    // they cannot reach, which makes every proxied page fail.
+    dns_result_order: "ipv4first",
   });
 } catch (err) {
   console.warn("Could not apply wisp options:", err.message);
@@ -53,7 +54,9 @@ app.use(
 );
 
 app.use((_req, res) => {
-  res.status(404).sendFile(path.join(STATIC_DIR, "404.html"));
+  // dotfiles: "allow" so the page still loads when the app sits in a folder
+  // whose path has a dot segment (for example ~/.config on a local machine).
+  res.status(404).sendFile(path.join(STATIC_DIR, "404.html"), { dotfiles: "allow" });
 });
 
 const server = http.createServer(app);
