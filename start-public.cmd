@@ -25,7 +25,7 @@ if not exist "node_modules" (
 )
 
 start "Sams Proxy server" /min cmd /c "node index.js"
-timeout /t 2 >nul
+ping -n 3 127.0.0.1 >nul
 
 echo.
 echo Starting the public tunnel. Your link appears below in a moment.
