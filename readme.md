@@ -31,6 +31,10 @@ The proxy needs a **Node server with websocket support** (`index.js` serves the 
 - **Netlify / Vercel / GitHub Pages:** only the static pages work. They cannot run the tunnel, so the proxy falls back to a shared third-party Wisp server that may be down. Point at your own with `/proxy/?wisp=wss://YOUR-SERVER/wisp/`.
 - If you deploy `static/` to Netlify by drag-and-drop, drag the **`static` folder itself** (not the project folder).
 
+## Host it from this PC
+
+On Windows, run `start-public.cmd`. It downloads `cloudflared` once, starts the server on port 8080 and prints a public `https://….trycloudflare.com` link that also carries the `/wisp/` tunnel. The link works only while this computer is on and the window stays open, and it changes each time you start the script.
+
 ## Media
 
 `images/` and `music/` (game thumbnails, album art, songs) are not here, i needa fix ts

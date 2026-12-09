@@ -70,7 +70,7 @@ server.on("upgrade", (req, socket, head) => {
   // A dropped client must never take the whole server down.
   socket.on("error", () => {});
   const pathname = (req.url || "").split("?")[0];
-  if (pathname === "/wisp/" || pathname === "/wisp" || pathname.endsWith("/wisp/")) {
+  if (pathname === "/wisp/" || pathname === "/wisp") {
     socket.setNoDelay(true);
     try {
       wisp.routeRequest(req, socket, head);
